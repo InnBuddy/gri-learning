@@ -11,7 +11,16 @@
       else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
       else e.setAttribute(k, v);
     });
-    kids.forEach(k => { if (k != null) e.append(typeof k === 'string' ? document.createTextNode(k) : k); });
+    kids.forEach(k => {
+      if (k == null) return;
+      if (typeof k === 'string' && k.includes('<')) {
+        e.insertAdjacentHTML('beforeend', k);
+      } else if (typeof k === 'string') {
+        e.append(document.createTextNode(k));
+      } else {
+        e.append(k);
+      }
+    });
     return e;
   };
 
@@ -754,14 +763,14 @@
     renderText(text) {
       if (!text) return '';
       if (text.includes('glossary-term')) return text;
-      let result = text;
+
       const sorted = [...GRI_GLOSSARY].sort((a, b) => b.term.length - a.term.length);
-      sorted.forEach(t => {
-        const escaped = t.term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-        const re = new RegExp(escaped, 'g');
-        result = result.replace(re, '<span class="glossary-term" data-term="' + t.term + '">$&</span>');
+      const pattern = sorted.map(t => t.term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+      const re = new RegExp('(' + pattern + ')', 'g');
+
+      return text.replace(re, function (match) {
+        return '<span class="glossary-term" data-term="' + match + '">' + match + '</span>';
       });
-      return result;
     },
 
     bindGlossaryTerms() {
